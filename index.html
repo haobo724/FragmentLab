@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data: blob:; connect-src 'none'; worker-src blob:; base-uri 'none'; form-action 'none'">
+  <title>Fragment Lab · 3D segmentation viewer</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="vendor/vtk-37.0.4.js"></script>
+  <script defer src="vtk_view.js"></script>
+  <script defer src="volumes.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<header><strong><span class="mark">◩</span> Fragment Lab</strong>
+  <span class="muted">CT &amp; instance segmentation</span>
+  <label class="file">Open local .flab<input id="open" type="file" accept=".flab"></label>
+  <button id="export" disabled>Export PNG ↓</button>
+</header>
+<main>
+  <div class="top"><div><div class="eyebrow" id="source">SYNTHETIC DEMO</div>
+    <h1 id="title">Inspect a merged instance</h1><p id="note"></p></div>
+    <div class="switch" aria-label="Synthetic examples">
+      <button id="merge" class="selected">False merge</button><button id="split">False split</button><button id="contact">Core &amp; contact</button>
+    </div>
+  </div>
+  <div class="bar">
+    <select id="mode" aria-label="View"><option value="3d">3D volume</option><option value="2">Axial</option><option value="1">Coronal</option><option value="0">Sagittal</option></select>
+    <label><input id="ct" type="checkbox" checked>CT</label>
+    <label class="volume">Intensity <input id="strength" type="range" min="0" max="100" value="22"></label>
+    <label class="volume">Threshold <input id="threshold" type="range" min="0" max="1000" value="180"><output id="hu">180 HU</output></label>
+    <label><input id="labels" type="checkbox" checked>Labels</label>
+    <label>Opacity <input id="opacity" type="range" min="5" max="100" value="94"></label>
+    <label id="coreLabel" hidden><input id="core" type="checkbox" checked>Core</label>
+    <label id="sliceBox" hidden>Slice <input id="slice" type="range" min="0"><output id="number"></output></label>
+    <button id="reset">Reset view</button>
+  </div>
+  <div id="error" role="alert"></div>
+  <div id="stage"><div id="vtk"></div><div id="slices" hidden></div></div>
+  <footer><span id="legend"></span><span id="hint"></span></footer>
+</main>
+</body></html>

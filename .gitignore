@@ -1,0 +1,25 @@
+# Local volumes and exports, including derived data
+*.flab
+*.mha
+*.mhd
+*.raw
+*.nii
+*.nii.gz
+*.dcm
+*.nrrd
+*.stl
+*.obj
+*.ply
+*.png
+*.jpg
+*.gif
+*.zip
+*.log
+*.json
+.env*
+data/
+exports/
+__pycache__/
+.venv/
+.DS_Store
+.vscode/
