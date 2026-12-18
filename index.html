@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data: blob:; connect-src 'none'; worker-src blob:; base-uri 'none'; form-action 'none'">
-  <title>Fragment Lab · 3D segmentation viewer</title>
+  <title>Fragment Lab · Volume and surface rendering with vtk.js</title>
   <link rel="stylesheet" href="style.css">
   <script defer src="vendor/vtk-37.0.4.js"></script>
   <script defer src="vtk_view.js"></script>
@@ -13,15 +13,16 @@
 </head>
 <body>
 <header><strong><span class="mark">◩</span> Fragment Lab</strong>
-  <span class="muted">CT &amp; instance segmentation</span>
+  <span class="muted">Medical visualization with <b>vtk.js</b></span>
   <label class="file">Open local .flab<input id="open" type="file" accept=".flab"></label>
   <button id="export" disabled>Export PNG ↓</button>
 </header>
 <main>
   <div class="top"><div><div class="eyebrow" id="source">SYNTHETIC DEMO</div>
-    <h1 id="title">Inspect a merged instance</h1><p id="note"></p></div>
+    <h1 id="title">Volume and surface rendering</h1><p id="note"></p></div>
     <div class="switch" aria-label="Synthetic examples">
-      <button id="merge" class="selected">False merge</button><button id="split">False split</button><button id="contact">Core &amp; contact</button>
+      <button id="gallery" class="selected">Rendering gallery</button>
+      <button id="merge">False merge</button><button id="split">False split</button><button id="contact">Core &amp; contact</button>
     </div>
   </div>
   <div class="bar">
@@ -31,6 +32,10 @@
     <label class="volume">Threshold <input id="threshold" type="range" min="0" max="1000" value="180"><output id="hu">180 HU</output></label>
     <label><input id="labels" type="checkbox" checked>Labels</label>
     <label>Opacity <input id="opacity" type="range" min="5" max="100" value="94"></label>
+    <label class="volume"><input id="soft" type="checkbox" checked>Soft lighting</label>
+    <select class="volume" id="material" aria-label="Surface color">
+      <option value="labels">Label colors</option><option value="bone">Bone ivory</option>
+    </select>
     <label id="coreLabel" hidden><input id="core" type="checkbox" checked>Core</label>
     <label id="sliceBox" hidden>Slice <input id="slice" type="range" min="0"><output id="number"></output></label>
     <button id="reset">Reset view</button>

@@ -1,14 +1,23 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const examples={
+  gallery:['Volume and surface rendering','Rotate one view to compare four vtk.js rendering techniques on the same synthetic femur.'],
   merge:['Inspect a merged instance','Two fragments share one label. Compare the proposed separation with the reference.'],
   split:['Inspect a split instance','An extra label divides the lower fragment. Check the join against the reference.'],
   contact:['Explore the contact region','Hide the core to inspect the contact band between the two fragments.'],
   local:['Compare local segmentations','The panels share a voxel grid and camera. Label IDs are shown as provided.']
 };
+const galleryPanels=[
+  {title:'CT volume', accepts:()=>false},
+  {title:'Label surfaces', volume:false, accepts:m=>m.layer===0},
+  {title:'Hybrid overlay', accepts:m=>m.layer===0 && m.id===3},
+  {title:'Translucent shell', volume:false, accepts:()=>true,
+    tint:m=>m.layer===0?'#84cbea':'#ffb457', opacity:m=>m.layer===0 ? .24 : 1}
+];
 let data,panels,control,meshes=[],busy=false;
 function settings(){
   return {ct:$('ct').checked, labels:$('labels').checked, core:$('core').checked,
+    ivory:$('material').value==='bone',soft:$('soft').checked,
     ctOpacity:$('strength').value/100,threshold:+$('threshold').value,
     surfaceOpacity:$('opacity').value/100,alpha:$('opacity').value/100,coreOpacity:.22};
 }
@@ -29,25 +38,36 @@ async function show(input){
     data=next;
     const {kind,size,spacing,values,masks}=data;
     const titles=kind==='contact'?['Core & contact','Reference']:['Before','After','Reference'];
-    panels=masks.map((mask,layer)=>({title:titles[layer],layer,ids:idsOf(mask)}));
+    const gallery=kind==='gallery';
+    const fields=masks.map((mask,layer)=>({title:titles[layer],layer,ids:idsOf(mask)}));
+    panels=gallery?galleryPanels:fields;
+    document.body.classList.toggle('gallery',gallery);
+    $('mode').hidden=gallery;
+    $('strength').value=gallery?68:22;
+    $('opacity').value=gallery?100:94;
+    $('threshold').value=180;
+    $('material').value='labels';
     $('source').textContent=kind==='local'?'LOCAL VOLUME':'SYNTHETIC DEMO';
     $('title').textContent=examples[kind][0];
     $('note').textContent=examples[kind][1];
-    $('legend').textContent=kind==='contact'?'Teal · Core     /     Coral · Contact (left panel)':'Colors indicate label IDs, not accuracy.';
     $('coreLabel').hidden=kind!=='contact';
     $('core').checked=$('ct').checked=$('labels').checked=true;
     document.querySelectorAll('.switch button').forEach(b=>b.classList.toggle('selected',b.id===kind));
     $('mode').value='3d'; $('vtk').hidden=false; $('slices').hidden=true;
     $('error').textContent='Building surfaces…';
     await frame();
-    for(const panel of panels) for(const id of panel.ids){
+    for(const panel of fields) for(const id of panel.ids){
       const layer=panel.layer;
       const type=kind==='contact' && layer===0 ? (id===1?'core':'contact') : 'instance';
-      meshes.push({layer,kind:type,color:colorFor(id),poly:surface(data,masks[layer],id)});
+      const mesh={layer,id,kind:type,color:colorFor(id),poly:surface(data,masks[layer],id)};
+      setSoftLighting(mesh,$('soft').checked);
+      meshes.push(mesh);
     }
     const volume={shape:[...size].reverse(),spacing_zyx:[...spacing].reverse(),values};
-    control=FragmentVTK($('vtk'),{meshes},volume,{panels,...settings()});
+    const camera=gallery?{direction:[-.32,-1.7,.32],scale:.84,sampleStep:.4}:{};
+    control=FragmentVTK($('vtk'),{meshes},volume,{panels,...camera,...settings()});
     $('vtk').querySelectorAll('.vtk-label').forEach((el,i)=>{
+      if(gallery)return;
       const count=panels[i].ids.length;
       if(kind!=='contact') el.textContent+='  ·  '+count+(count===1?' ID':' IDs');
     });
@@ -107,7 +127,12 @@ function drawSlices(){
 function update(){
   $('hu').textContent=$('threshold').value+' HU';
   if(!control)return;
-  control.update(settings());
+  const s=settings();
+  for(const mesh of meshes)setSoftLighting(mesh,s.soft);
+  $('legend').textContent=data.kind==='gallery'?'Gold marks one fragment in the overlay and the interior in the final view.':
+    data.kind==='contact'?'Teal · Core     /     Coral · Contact (left panel)':'Colors indicate label IDs, not accuracy.';
+  if(s.ivory && $('mode').value==='3d')$('legend').textContent='Bone ivory uses a single surface color. Switch to label colors to distinguish IDs.';
+  control.update(s);
   if($('mode').value!=='3d')drawSlices();
 }
 $('slices').onwheel=e=>{
@@ -117,8 +142,8 @@ $('slices').onwheel=e=>{
 window.addEventListener('resize',()=>{if(control && !busy && $('mode').value!=='3d')drawSlices()});
 $('mode').onchange=switchView;
 $('reset').onclick=()=>{control?.setCamera();switchView()};
-for(const id of ['opacity','ct','labels','threshold','strength','slice','core'])$(id).oninput=update;
-for(const id of ['merge','split','contact'])$(id).onclick=()=>show(id);
+for(const id of ['opacity','ct','labels','threshold','strength','slice','core','material','soft'])$(id).oninput=update;
+for(const id of ['gallery','merge','split','contact'])$(id).onclick=()=>show(id);
 $('open').onchange=e=>{if(e.target.files.length)show(e.target.files[0])};
 $('export').onclick=async()=>{
   if(!control||busy)return;
@@ -147,4 +172,4 @@ $('export').onclick=async()=>{
   }catch(e){$('error').textContent=e.message}finally{lock(false)}
 };
 window.getVTKState=()=>control?.state();
-show('merge');
+show('gallery');

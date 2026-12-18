@@ -17,6 +17,26 @@ p{margin:0}.switch{gap:6px;flex-wrap:wrap}
 .bar{gap:17px;border-top:1px solid var(--line);padding:14px 0;flex-wrap:wrap;font-size:13px}
 label{gap:6px}input{accent-color:var(--a);cursor:pointer}input[type=range]{width:90px}output{color:var(--a);min-width:52px;font-variant-numeric:tabular-nums}
 #reset{margin-left:auto}
+.muted b{color:var(--a)}
+.gallery .vtk-pane{display:flex;flex-direction:column}
+.gallery .vtk-label{position:relative;inset:auto;order:-1;padding:14px 0 0;background:none;text-align:center;font-size:clamp(15px,1.35vw,24px)}
+.gallery .vtk-canvas{position:relative;flex:1;min-height:0}
+.gallery .vtk-canvas canvas{position:absolute;inset:0}
+.gallery .vtk-label:before{display:block;color:var(--a);font-size:.64em;letter-spacing:.13em;font-weight:600;margin-bottom:3px}
+.gallery .vtk-pane:first-child .vtk-label:before{content:'01   /   TRANSFER FUNCTION'}
+.gallery .vtk-pane:nth-child(2) .vtk-label:before{content:'02   /   MARCHING CUBES'}
+.gallery .vtk-pane:nth-child(3) .vtk-label:before{content:'03   /   VOLUME + MESH'}
+.gallery .vtk-pane:nth-child(4) .vtk-label:before{content:'04   /   OPACITY'}
+@media(max-width:980px){
+  .gallery #vtk{grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:repeat(2,minmax(0,1fr))}
+  .gallery #stage{min-height:680px}
+}
+@media(max-width:540px){
+  header{flex-wrap:wrap;height:auto;padding-block:10px}
+  header strong{width:100%}.file{margin-left:0}
+  .gallery #stage{min-height:560px}
+  .gallery .vtk-pane .vtk-label{font-size:13px}
+}
 #stage{position:relative;flex:1;min-height:380px}
 #vtk,#slices{display:grid;position:absolute;inset:0;gap:10px}
 .vtk-pane{position:relative;min-width:0;background:#05070b;border:1px solid var(--line);border-radius:11px;overflow:hidden}

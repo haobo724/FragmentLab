@@ -25,7 +25,7 @@ window.FragmentVTK = function(host, model, volume, options={}) {
     grw.setContainer(container);grw.resize();
     const renderer=grw.getRenderer(),rw=grw.getRenderWindow(),cam=renderer.getActiveCamera();
     const mapper=keep(V.Rendering.Core.vtkVolumeMapper.newInstance());mapper.setInputData(image);
-    mapper.setSampleDistance(Math.min(...volume.spacing_zyx)*.7);
+    mapper.setSampleDistance(Math.min(...volume.spacing_zyx)*(options.sampleStep??.7));
     const actor=keep(V.Rendering.Core.vtkVolume.newInstance());actor.setMapper(mapper);
     const color=keep(V.Rendering.Core.vtkColorTransferFunction.newInstance());
     color.addRGBPoint(-1000,.05,.07,.1);color.addRGBPoint(150,.39,.24,.16);color.addRGBPoint(400,.8,.67,.5);color.addRGBPoint(1100,1,.95,.84);color.addRGBPoint(3000,1,1,1);
@@ -34,19 +34,19 @@ window.FragmentVTK = function(host, model, volume, options={}) {
     prop.setScalarOpacityUnitDistance(0,1);prop.setInterpolationTypeToLinear();prop.setShade(true);prop.setAmbient(.28);prop.setDiffuse(.75);prop.setSpecular(.22);prop.setSpecularPower(18);
     renderer.addVolume(actor);
     const meshes=[];
-    for(const m of model.meshes.filter(m=>m.layer===panel.layer)){
+    for(const m of model.meshes.filter(m=>panel.accepts?panel.accepts(m):m.layer===panel.layer)){
       const meshMapper=keep(V.Rendering.Core.vtkMapper.newInstance());
       meshMapper.setInputData(m.poly);meshMapper.setScalarVisibility(false);
       const meshActor=keep(V.Rendering.Core.vtkActor.newInstance());meshActor.setMapper(meshMapper);
-      const p=meshActor.getProperty();p.setColor(...rgb(m.color));p.setAmbient(.3);p.setDiffuse(.7);p.setSpecular(.18);p.setSpecularPower(20);p.setInterpolationToPhong();
+      const p=meshActor.getProperty();p.setColor(...rgb(panel.tint?.(m)??m.color));p.setAmbient(.3);p.setDiffuse(.7);p.setSpecular(.18);p.setSpecularPower(20);p.setInterpolationToPhong();
       renderer.addActor(meshActor);meshes.push({actor:meshActor,source:m});
     }
-    scenes.push({grw,renderer,rw,cam,volume:actor,opacity,meshes,container,title:panel.title});
+    scenes.push({grw,renderer,rw,cam,volume:actor,opacity,meshes,container,title:panel.title,panel});
   }
-  function setCamera(direction=[.65,-1.6,.65]){
+  function setCamera(direction=options.direction??[.65,-1.6,.65]){
     syncing=true;
     const len=Math.hypot(...direction),distance=radius*3.5;
-    for(const s of scenes){s.cam.setPosition(...center.map((v,i)=>v+direction[i]/len*distance));s.cam.setFocalPoint(...center);s.cam.setViewUp(0,0,1);s.cam.setParallelProjection(true);s.cam.setParallelScale(radius*.95);s.renderer.resetCameraClippingRange(bounds)}
+    for(const s of scenes){s.cam.setPosition(...center.map((v,i)=>v+direction[i]/len*distance));s.cam.setFocalPoint(...center);s.cam.setViewUp(0,0,1);s.cam.setParallelProjection(true);s.cam.setParallelScale(radius*(options.scale??.95));s.renderer.resetCameraClippingRange(bounds)}
     syncing=false;render();
   }
   for(const s of scenes)subscriptions.push(s.cam.onModified(()=>{
@@ -56,12 +56,17 @@ window.FragmentVTK = function(host, model, volume, options={}) {
   }));
   function update(settings){
     for(const s of scenes){
-      s.volume.setVisibility(settings.ct!==false);
+      s.volume.setVisibility(settings.ct!==false && s.panel.volume!==false);
       const a=settings.ctOpacity??.25,t=settings.threshold??180;
       s.opacity.removeAllPoints();s.opacity.addPoint(-32768,0);s.opacity.addPoint(t,0);s.opacity.addPoint(t+180,.12*a);s.opacity.addPoint(t+600,.5*a);s.opacity.addPoint(3000,.85*a);
       for(const {actor,source:m} of s.meshes){
+        const material=actor.getProperty();
+        material.setColor(...rgb(settings.ivory?'#ead6b4':s.panel.tint?.(m)??m.color));
+        material.setSpecular(settings.soft ? .085 : .18);
+        material.setSpecularPower(settings.soft?12:20);
         actor.setVisibility(settings.labels!==false && (m.kind!=='core'||settings.core!==false));
-        actor.getProperty().setOpacity(m.kind==='core'?(settings.coreOpacity??.13):m.kind==='contact'?(settings.alpha??.95):(settings.surfaceOpacity??.85));
+        const opacity=m.kind==='core'?(settings.coreOpacity??.13):m.kind==='contact'?(settings.alpha??.95):(settings.surfaceOpacity??.85);
+        actor.getProperty().setOpacity(opacity*(s.panel.opacity?.(m)??1));
       }
     }render();
   }
